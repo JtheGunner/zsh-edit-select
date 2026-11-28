@@ -221,8 +221,26 @@ _zes_print_mode_completion() {
 }
 
 parse_arguments() {
+    # ZES_TERMINALS is the environment form of --terminals; the flag wins.
+    if [[ -n "${ZES_TERMINALS:-}" ]]; then
+        _zes_parse_terminals_list "$ZES_TERMINALS" || exit 1
+    fi
+
     while [[ $# -gt 0 ]]; do
         case "$1" in
+        --terminals)
+            if [[ $# -lt 2 ]] || [[ -z "$2" ]]; then
+                print_error "--terminals requires a value"
+                echo "Valid values: ${_ZES_SELECTABLE_TERMINALS// /, } (comma-separated)"
+                exit 1
+            fi
+            _zes_parse_terminals_list "$2" || exit 1
+            shift 2
+            ;;
+        --terminals=*)
+            _zes_parse_terminals_list "${1#--terminals=}" || exit 1
+            shift
+            ;;
         --skip-deps)
             SKIP_DEPS=1
             shift
@@ -274,6 +292,12 @@ Options:
   --non-interactive   Run without user prompts (use defaults)
   --test-mode         Allow running as root (for testing only)
   --mode <name>       Run a specific mode directly
+  --terminals <list>  Configure only these terminals, without asking
+                      (comma-separated: kitty, alacritty, wezterm, foot, konsole,
+                      iterm2, ghostty, vscode, windows-terminal).
+                      Environment form: ZES_TERMINALS. Prints one
+                      "terminal <name>: configured|unchanged|skipped|failed"
+                      line per terminal; exits non-zero if one failed.
   --help, -h          Show this help message
 
 Examples:
@@ -291,6 +315,9 @@ Examples:
 
   bash install.sh --mode integrate
       Run terminal configuration mode directly
+
+  bash install.sh --mode integrate --terminals ghostty,kitty
+      Configure only Ghostty and Kitty, without the terminal menu
 
   bash install.sh --mode build
       Build agents from source using Makefiles, then restart and warm up runtime
@@ -394,8 +421,8 @@ run_terminal_config_only() {
     detect_linux_distro
     detect_terminals
 
-    # If no terminals detected, inform user
-    if [[ ${#DETECTED_TERMINALS[@]} -eq 0 ]]; then
+    # If no terminals detected, inform user (an explicit --terminals list does not need detection)
+    if [[ ${#DETECTED_TERMINALS[@]} -eq 0 && ${#TERMINALS_REQUESTED[@]} -eq 0 ]]; then
         print_warning "No terminal emulators detected"
         print_info "Please ensure you have a supported terminal installed"
         _zes_print_mode_completion "Terminal configuration mode"
@@ -416,6 +443,9 @@ run_terminal_config_only() {
     check_conflicts "post-config"
 
     _zes_print_mode_completion "Terminal configuration mode"
+
+    # A failed terminal must be visible to a calling tool.
+    [[ $TERMINAL_STATUS_FAILURES -eq 0 ]]
 }
 
 run_conflict_check_only() {

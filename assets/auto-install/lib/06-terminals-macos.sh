@@ -428,17 +428,6 @@ WEZTERM_MACOS
 configure_ghostty_macos() {
     print_step "Configuring Ghostty (macOS)..."
 
-    local config_dir="${XDG_CONFIG_HOME:-$HOME/.config}/ghostty"
-    local config="$config_dir/config"
-
-    if ! mkdir -p "$config_dir" 2>/dev/null; then
-        print_error "Failed to create Ghostty config directory: $config_dir"
-        return 1
-    fi
-
-    [[ ! -f "$config" ]] && touch "$config"
-    backup_config "$config"
-
     local -a config_lines=(
         "# Cmd editing shortcuts"
         "keybind = cmd+a=csi:97;9u"
@@ -459,56 +448,8 @@ configure_ghostty_macos() {
         "copy-on-select = clipboard"
     )
 
-    local all_exist=1
-    local line
-    for line in "${config_lines[@]}"; do
-        [[ -z "${line// /}" ]] && continue
-        [[ "$line" == "#"* ]] && continue
-        if ! config_line_exists "$config" "$line"; then
-            all_exist=0
-            break
-        fi
-    done
-
-    if [[ $all_exist -eq 1 ]] && grep -qF "# Zsh Edit-Select (macOS)" "$config" 2>/dev/null; then
-        print_info "Ghostty already fully configured for zsh-edit-select on macOS"
-        return 0
-    fi
-
-    local config_was_modified=0
-    if ! config_line_exists "$config" "# Zsh Edit-Select (macOS)"; then
-        echo "" >>"$config"
-        echo "# Zsh Edit-Select (macOS)" >>"$config"
-        config_was_modified=1
-    fi
-
-    for line in "${config_lines[@]}"; do
-        if [[ -z "${line// /}" ]]; then
-            if [[ $config_was_modified -eq 1 ]]; then
-                echo "" >>"$config"
-            fi
-            continue
-        fi
-
-        if [[ "$line" == "#"* ]]; then
-            if ! config_line_exists "$config" "$line"; then
-                echo "$line" >>"$config"
-                config_was_modified=1
-            fi
-            continue
-        fi
-
-        if ! config_line_exists "$config" "$line"; then
-            echo "$line" >>"$config"
-            config_was_modified=1
-        fi
-    done
-
-    if [[ $config_was_modified -eq 1 ]]; then
-        print_success "Ghostty configured successfully" "ghostty_config"
-    else
-        print_info "Ghostty already fully configured for zsh-edit-select on macOS"
-    fi
+    _zes_ghostty_install_block "${config_lines[@]}" || return 1
+    _zes_ghostty_report_result
 }
 
 

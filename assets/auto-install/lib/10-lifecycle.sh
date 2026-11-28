@@ -524,6 +524,19 @@ run_uninstall() {
                 fi
             fi
         done
+
+        # Ghostty keybinds live in ghostty.local now; remove our block there too.
+        # The file and the `config-file` import in the main config stay.
+        local ghostty_local
+        ghostty_local="$(_zes_ghostty_local_path)"
+        if _zes_ghostty_block_state "$ghostty_local"; then
+            if _zes_ghostty_remove_block; then
+                print_success "Cleaned $(basename "$ghostty_local")" "uninstall_ghostty.local"
+                ((uninstall_success++))
+            else
+                print_error "Failed to update $(basename "$ghostty_local")"
+            fi
+        fi
     else
         print_info "Skipped cleaning terminal configurations"
     fi
