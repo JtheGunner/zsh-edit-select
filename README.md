@@ -432,6 +432,7 @@ pass them to bash:
 | `--skip-conflicts`  | Skip the configuration conflict detection phase                              |
 | `--skip-verify`     | Skip the post-installation verification tests                                |
 | `--test-mode`       | Allow running as root (for testing only)                                     |
+| `--terminals <list>` | Configure only these terminals, without the terminal menu (also `ZES_TERMINALS`) |
 | `--help`            | Show the help message and exit                                               |
 
 **Example: Non-interactive installation (CI/CD friendly)**
@@ -439,6 +440,35 @@ pass them to bash:
 ```bash
 bash <(curl -fsSL https://raw.githubusercontent.com/Michael-Matta1/zsh-edit-select/main/assets/auto-install/install.sh) --non-interactive
 ```
+
+**Example: Configure only specific terminals**
+
+`--terminals` takes a comma-separated list. Valid names: `kitty`, `alacritty`, `wezterm`, `foot`, `konsole`,
+`iterm2`, `ghostty`, `vscode`, `windows-terminal`. An unknown name stops the installer with an error before
+anything is changed. The same list can be passed as the environment variable `ZES_TERMINALS`; the flag wins.
+
+```bash
+bash install.sh --mode integrate --non-interactive --terminals ghostty,kitty
+```
+
+The installer prints one status line per terminal and exits non-zero if any of them failed:
+
+```text
+terminal ghostty: configured
+terminal kitty: unchanged
+```
+
+| Status       | Meaning                                                          |
+| :----------- | :--------------------------------------------------------------- |
+| `configured` | The terminal's config was written or changed                     |
+| `unchanged`  | Already configured (reported for Ghostty; other terminals report `configured` after a successful run) |
+| `skipped`    | Not applicable on this OS (for example Foot on macOS)            |
+| `failed`     | The configuration failed; the exit code is non-zero              |
+
+**Ghostty** keybinds are written to a separate `ghostty.local` file next to the Ghostty config directory
+(`~/.config/ghostty.local`), between `# >>> Zsh Edit-Select >>>` and `# <<< Zsh Edit-Select <<<`. The main
+`ghostty/config` only gets one `config-file = ?~/.config/ghostty.local` line. Uninstalling removes the block and
+keeps the file and the import. Restart Ghostty completely afterwards; a config reload is not enough.
 
 </details>
 

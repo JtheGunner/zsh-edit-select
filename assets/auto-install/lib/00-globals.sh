@@ -58,6 +58,11 @@ PLUGIN_INSTALL_DIR=""
 USER_WANTS_REVERSED_COPY="n" # Default value
 CHOICE_RESULT=""             # Global variable for ask_choice results to avoid subshell issues
 
+# Terminal selection (--terminals / ZES_TERMINALS) and per-terminal status reporting
+TERMINALS_REQUESTED=()          # Terminals named explicitly; empty means "detect and ask"
+ZES_LAST_TERMINAL_STATUS=""     # Set by a handler to override the default "configured"
+TERMINAL_STATUS_FAILURES=0      # Number of terminals reported as "failed" in this run
+
 # Script timing
 SCRIPT_START_TIME=$(date +%s)
 

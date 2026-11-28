@@ -371,7 +371,10 @@ verify_terminal_config() {
             ;;
         ghostty)
             local config="${XDG_CONFIG_HOME:-$HOME/.config}/ghostty/config"
-            if [[ -f "$config" ]] && grep -qF "Zsh Edit-Select" "$config"; then
+            local config_local
+            config_local="$(_zes_ghostty_local_path)"
+            if [[ -f "$config_local" ]] && grep -qF "Zsh Edit-Select" "$config_local" ||
+                [[ -f "$config" ]] && grep -qF "Zsh Edit-Select" "$config"; then
                 test_pass "Ghostty configured"
             else
                 test_warning "Ghostty config not updated" "May need manual setup"
