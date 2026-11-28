@@ -184,6 +184,33 @@ assert_eq "an invalid run writes no Ghostty config" "no" "$([[ -e "$(LOCAL_CONFI
 out="$(ZES_TERMINALS=bogus bash "$INSTALLER" --local --mode integrate --non-interactive 2>&1 </dev/null)"
 assert_eq "an invalid ZES_TERMINALS value exits non-zero" "1" "$?"
 
+# ── Command line: a valid run end to end (throwaway HOME) ──────────────────
+new_home
+out="$(bash "$INSTALLER" --local --mode integrate --non-interactive --terminals ghostty 2>&1 </dev/null)"
+assert_eq "a valid --terminals run exits zero" "0" "$?"
+assert_contains "the CLI run reports ghostty" "$out" "terminal ghostty: configured"
+assert_eq "the CLI run writes the block" "1" "$(count_lines "$(LOCAL_CONFIG)" '^# >>> Zsh Edit-Select >>>$')"
+
+out="$(bash "$INSTALLER" --local --mode integrate --non-interactive --terminals ghostty 2>&1 </dev/null)"
+assert_contains "a second CLI run reports unchanged" "$out" "terminal ghostty: unchanged"
+
+new_home
+out="$(ZES_TERMINALS=ghostty bash "$INSTALLER" --local --mode integrate --non-interactive 2>&1 </dev/null)"
+assert_contains "ZES_TERMINALS selects the terminal" "$out" "terminal ghostty: configured"
+
+new_home
+out="$(ZES_TERMINALS=kitty bash "$INSTALLER" --local --mode integrate --non-interactive --terminals ghostty 2>&1 </dev/null)"
+assert_contains "the flag wins over ZES_TERMINALS" "$out" "terminal ghostty: configured"
+assert_not_contains "the flag replaces the env list" "$out" "terminal kitty:"
+
+# A terminal that fails makes the run exit non-zero.
+new_home
+mkdir -p "$HOME/.config"
+printf '# >>> Zsh Edit-Select >>>\nkeybind = ctrl+t=new_tab\n' >"$(LOCAL_CONFIG)"
+out="$(bash "$INSTALLER" --local --mode integrate --non-interactive --terminals ghostty 2>&1 </dev/null)"
+assert_eq "a failed terminal exits non-zero" "1" "$?"
+assert_contains "the failed terminal is reported" "$out" "terminal ghostty: failed"
+
 echo ""
 if [[ $FAILS -eq 0 ]]; then
     echo "All $CHECKS checks passed."
